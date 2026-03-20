@@ -1,0 +1,499 @@
+/* ═══════════════════════════════════════════════════
+   NPCBrain Studio — Design System
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Reset & Tokens ─── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg0:      #0b0c0e;
+  --bg1:      #111318;
+  --bg2:      #181b21;
+  --bg3:      #1e2129;
+  --line:     rgba(255,255,255,0.06);
+  --line2:    rgba(255,255,255,0.11);
+  --accent:   #e8ff47;
+  --accent2:  #47ffe8;
+  --danger:   #ff4757;
+  --ok:       #47ffb2;
+  --warn:     #fdcb6e;
+  --txt0:     #f0f2f5;
+  --txt1:     #8892a4;
+  --txt2:     #4a5264;
+  --mono:     'IBM Plex Mono', monospace;
+  --panel:    263px;
+  --rpanel:   264px;
+  --topbar:   40px;
+  --botbar:   38px;
+  --radius:   3px;
+  --trans:    .15s ease;
+}
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg0); color: var(--txt0);
+  font-family: var(--mono); font-size: 12px;
+}
+
+/* ─── Layout ─── */
+#topbar {
+  position: fixed; inset: 0 0 auto 0; height: var(--topbar);
+  background: var(--bg1); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; z-index: 200;
+  user-select: none;
+}
+#viewport {
+  position: fixed;
+  top: var(--topbar); left: var(--panel); right: var(--rpanel);
+  bottom: var(--botbar);
+  background: var(--bg0); overflow: hidden;
+}
+#left-panel {
+  position: fixed; top: var(--topbar); left: 0; bottom: var(--botbar);
+  width: var(--panel); background: var(--bg1);
+  border-right: 1px solid var(--line); overflow-y: auto;
+  transition: transform var(--trans);
+}
+#right-panel {
+  position: fixed; top: var(--topbar); right: 0; bottom: var(--botbar);
+  width: var(--rpanel); background: var(--bg1);
+  border-left: 1px solid var(--line); overflow-y: auto;
+  transition: transform var(--trans);
+}
+#botbar {
+  position: fixed; inset: auto 0 0 0; height: var(--botbar);
+  background: var(--bg1); border-top: 1px solid var(--line);
+  display: flex; align-items: center; padding: 0 14px; gap: 20px;
+  z-index: 200; user-select: none;
+}
+
+#three-canvas { display: block; width: 100%; height: 100%; }
+
+/* ─── Topbar ─── */
+.tb-logo {
+  padding: 0 16px; font-size: 11px; font-weight: 600;
+  letter-spacing: 3px; color: var(--accent);
+  border-right: 1px solid var(--line); height: 100%;
+  display: flex; align-items: center; white-space: nowrap; flex-shrink: 0;
+}
+.tb-btn {
+  height: 100%; padding: 0 14px; background: none; border: none;
+  color: var(--txt1); font-family: var(--mono); font-size: 10px;
+  letter-spacing: 1.5px; cursor: pointer; transition: color var(--trans), background var(--trans);
+  border-right: 1px solid var(--line);
+}
+.tb-btn:hover  { color: var(--txt0); background: var(--bg2); }
+.tb-btn.active { color: var(--accent); }
+.tb-btn.live-btn {
+  color: var(--ok); border-color: rgba(71,255,178,.2);
+  background: rgba(71,255,178,.05);
+}
+.tb-btn.live-btn:hover { background: rgba(71,255,178,.12); color: #fff; }
+.tb-spacer { flex: 1; }
+.tb-status {
+  padding: 0 14px; font-size: 10px; color: var(--txt2);
+  letter-spacing: 1px; border-left: 1px solid var(--line);
+  height: 100%; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.tb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--txt2); flex-shrink:0; }
+.tb-dot.live { background: var(--ok); box-shadow: 0 0 6px var(--ok); animation: pulse-dot 1.5s infinite; }
+.tb-dot.rec  { background: var(--danger); box-shadow: 0 0 6px var(--danger); animation: pulse-dot .8s infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ─── Panel sections ─── */
+.p-section { border-bottom: 1px solid var(--line); }
+.p-header {
+  height: 30px; padding: 0 12px; display: flex; align-items: center;
+  justify-content: space-between; background: var(--bg2);
+  font-size: 9px; letter-spacing: 2px; color: var(--txt2);
+  cursor: pointer; user-select: none; transition: background var(--trans);
+}
+.p-header:hover   { background: var(--bg3); }
+.p-header .chevron { transition: transform .2s; font-size: 8px; }
+.p-header.open .chevron { transform: rotate(90deg); }
+.p-body { padding: 10px; }
+
+/* ─── Import Zone ─── */
+#drop-zone {
+  border: 1px dashed var(--line2); border-radius: var(--radius);
+  padding: 20px 10px; text-align: center; cursor: pointer;
+  transition: all .2s; font-size: 10px; color: var(--txt2); line-height: 1.8;
+}
+#drop-zone:hover, #drop-zone.drag-over {
+  border-color: var(--accent); color: var(--accent); background: rgba(232,255,71,.04);
+}
+#drop-zone svg { display: block; margin: 0 auto 8px; opacity: .4; }
+#file-input, #brain-file-input { display: none; }
+
+/* ─── Model / Anim Info ─── */
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 0; font-size: 10px; border-bottom: 1px solid var(--line);
+}
+.info-row:last-child { border-bottom: none; }
+.info-key { color: var(--txt2); }
+.info-val { color: var(--txt0); }
+
+.anim-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 6px; border-radius: var(--radius);
+  cursor: pointer; font-size: 10px; transition: background .1s;
+  border: 1px solid transparent;
+}
+.anim-item:hover  { background: var(--bg3); }
+.anim-item.active {
+  background: rgba(232,255,71,.08);
+  border-color: rgba(232,255,71,.25); color: var(--accent);
+}
+.anim-icon { font-size: 8px; color: var(--txt2); }
+.anim-tag  {
+  margin-left: auto; font-size: 8px; padding: 1px 5px;
+  border-radius: 2px; background: var(--bg3); color: var(--txt2);
+}
+.anim-item.active .anim-tag { background: rgba(232,255,71,.15); color: var(--accent); }
+
+/* ─── Animation Map Table ─── */
+.anim-map-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 9px;
+}
+.anim-map-row:last-child { border-bottom: none; }
+.anim-map-header { padding-bottom: 5px; margin-bottom: 2px; }
+.amap-state {
+  color: var(--txt1); min-width: 64px; letter-spacing: 1px;
+  font-size: 9px; flex-shrink: 0;
+}
+.amap-select {
+  flex: 1; background: var(--bg3); border: 1px solid var(--line2);
+  color: var(--txt0); font-family: var(--mono); font-size: 9px;
+  padding: 2px 4px; border-radius: 2px; cursor: pointer; min-width: 0;
+}
+.amap-select:focus { outline: none; border-color: var(--accent2); }
+.amap-key-label {
+  font-size: 9px; letter-spacing: 1px; min-width: 26px;
+  text-align: center; flex-shrink: 0;
+}
+.amap-key-input {
+  width: 26px; height: 20px; text-align: center;
+  background: var(--bg3); border: 1px solid var(--line2);
+  color: var(--accent); font-family: var(--mono); font-size: 10px;
+  font-weight: 600; border-radius: 2px; cursor: pointer;
+  flex-shrink: 0; padding: 0;
+}
+.amap-key-input:focus {
+  outline: none; border-color: var(--accent);
+  background: rgba(232,255,71,0.06);
+}
+.amap-key-input::placeholder { color: var(--txt2); font-weight: 400; }
+
+/* ─── Controls ─── */
+.ctrl-row {
+  display: flex; align-items: center; gap: 8px;
+  margin: 6px 0; font-size: 10px;
+}
+.ctrl-label { color: var(--txt2); min-width: 68px; font-size: 9px; letter-spacing: 1px; }
+.ctrl-value { color: var(--accent); min-width: 32px; text-align: right; font-size: 10px; }
+input[type=range] {
+  flex: 1; height: 2px; background: var(--bg3); border-radius: 1px;
+  accent-color: var(--accent); cursor: pointer; outline: none; border: none;
+}
+
+.toggle-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 0; font-size: 10px; color: var(--txt1);
+}
+.toggle { position: relative; width: 28px; height: 14px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; inset: 0; background: var(--bg3);
+  border-radius: 7px; cursor: pointer; transition: background .2s;
+}
+.toggle input:checked + .toggle-track { background: var(--accent); }
+.toggle-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 10px; height: 10px; border-radius: 50%; background: var(--txt2);
+  transition: transform .2s, background .2s;
+}
+.toggle input:checked + .toggle-track::after { transform: translateX(14px); background: var(--bg0); }
+
+/* ─── Buttons ─── */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 12px; border-radius: var(--radius); border: 1px solid var(--line2);
+  background: var(--bg2); color: var(--txt1);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  cursor: pointer; transition: all var(--trans); width: 100%; margin: 3px 0;
+}
+.btn:hover    { background: var(--bg3); color: var(--txt0); }
+.btn.primary  { background: rgba(232,255,71,.1); border-color: rgba(232,255,71,.35); color: var(--accent); }
+.btn.primary:hover { background: rgba(232,255,71,.18); border-color: var(--accent); }
+.btn.danger   { border-color: rgba(255,71,87,.3); color: var(--danger); }
+.btn.danger:hover  { background: rgba(255,71,87,.1); }
+.btn.ok       { border-color: rgba(71,255,178,.3); color: var(--ok); }
+.btn.ok:hover { background: rgba(71,255,178,.08); }
+.btn.warn     { border-color: rgba(253,203,110,.3); color: var(--warn); }
+.btn.warn:hover    { background: rgba(253,203,110,.08); }
+.btn:disabled { opacity: .3; cursor: not-allowed; }
+.btn.sm       { padding: 4px 8px; font-size: 8px; }
+
+/* ─── Train panel ─── */
+#train-phase-label { font-size: 9px; color: var(--txt2); letter-spacing: 2px; margin-bottom: 8px; }
+.state-teach-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 8px 0; }
+.teach-btn {
+  padding: 6px 4px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--bg2);
+  color: var(--txt2); font-family: var(--mono); font-size: 8px;
+  letter-spacing: 1px; cursor: pointer; transition: all var(--trans);
+  text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.teach-btn:hover  { border-color: var(--line2); color: var(--txt0); }
+.teach-btn.recording {
+  border-color: var(--danger); color: var(--danger);
+  background: rgba(255,71,87,.08); animation: rec-pulse .6s infinite alternate;
+}
+.teach-btn.trained  { border-color: rgba(71,255,178,.35); color: var(--ok); background: rgba(71,255,178,.05); }
+.teach-key { font-size: 7px; color: var(--txt2); background: var(--bg3); padding: 1px 3px; border-radius: 2px; }
+.teach-btn.recording .teach-key { color: var(--danger); background: rgba(255,71,87,.2); }
+.teach-btn.trained   .teach-key { color: var(--ok); background: rgba(71,255,178,.15); }
+@keyframes rec-pulse { from{opacity:1} to{opacity:.55} }
+
+/* ─── Sensors ─── */
+.sensor-block { margin: 6px 0; }
+.sensor-name  {
+  font-size: 9px; color: var(--txt2); letter-spacing: 1px;
+  display: flex; justify-content: space-between; margin-bottom: 3px;
+}
+.sensor-name span { color: var(--accent2); }
+.sensor-bar-bg    { height: 3px; background: var(--bg3); border-radius: 1px; }
+.sensor-bar-fill  { height: 100%; background: var(--accent2); border-radius: 1px; transition: width .08s; max-width:100%; }
+
+/* ─── Progress ─── */
+.prog-wrap { height: 3px; background: var(--bg3); border-radius: 1px; margin: 8px 0; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 1px; transition: width .1s; width: 0; }
+
+/* ─── Epoch log ─── */
+#epoch-log {
+  font-size: 9px; color: var(--txt2); max-height: 90px;
+  overflow-y: auto; margin-top: 6px; line-height: 1.9;
+}
+#epoch-log div       { border-bottom: 1px solid var(--line); padding: 1px 0; }
+#epoch-log div.ok    { color: var(--ok); }
+#epoch-log div.warn  { color: var(--warn); }
+
+/* ─── Dataset counter ─── */
+#ds-count { font-size: 10px; color: var(--txt2); margin: 6px 0; }
+#ds-count span { color: var(--accent); }
+
+/* ─── Brain HUD canvas ─── */
+#brain-hud {
+  position: absolute; top: 12px; left: 12px;
+  pointer-events: none; z-index: 10; border-radius: 8px;
+}
+
+/* ─── Viewport overlays ─── */
+#vp-empty {
+  position: absolute; inset: 0; display: flex;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; pointer-events: none;
+}
+#vp-empty.hidden { display: none; }
+.vp-empty-icon { opacity: .1; }
+.vp-empty-text { font-size: 11px; color: var(--txt2); letter-spacing: 2px; }
+
+#keys-hint {
+  position: absolute; bottom: 12px; right: 12px;
+  font-size: 9px; color: var(--txt2); line-height: 2;
+  pointer-events: none; background: rgba(11,12,14,.75);
+  padding: 8px 12px; border-radius: 4px; border: 1px solid var(--line);
+  letter-spacing: 1px;
+}
+#keys-hint.hidden { display: none; }
+.key {
+  display: inline-block; background: var(--bg3);
+  border: 1px solid var(--line2); border-radius: 2px;
+  padding: 0 4px; color: var(--txt0); font-size: 8px;
+}
+
+/* ─── Live overlay ─── */
+#live-overlay {
+  position: absolute; inset: 0; pointer-events: none;
+  display: none; flex-direction: column;
+}
+#live-overlay.active { display: flex; }
+#live-topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 16px; pointer-events: all;
+  background: linear-gradient(to bottom, rgba(11,12,14,.85), transparent);
+}
+#live-badge {
+  font-size: 9px; letter-spacing: 3px; color: var(--ok);
+  border: 1px solid rgba(71,255,178,.3); padding: 3px 10px;
+  border-radius: 2px; background: rgba(71,255,178,.06);
+  animation: pulse-dot 2s infinite;
+}
+#live-state-display {
+  font-size: 11px; letter-spacing: 2px; color: var(--accent);
+}
+#live-npc-count { font-size: 9px; color: var(--txt2); margin-left: auto; }
+#btn-exit-live {
+  font-size: 9px; letter-spacing: 1.5px; padding: 4px 12px;
+  background: rgba(255,71,87,.12); border: 1px solid rgba(255,71,87,.35);
+  color: var(--danger); cursor: pointer; border-radius: 2px;
+  font-family: var(--mono); pointer-events: all; transition: all var(--trans);
+}
+#btn-exit-live:hover { background: rgba(255,71,87,.22); }
+
+#live-keys {
+  position: absolute; bottom: 12px; right: 12px; pointer-events: none;
+  font-size: 9px; color: var(--txt2); line-height: 2; background: rgba(11,12,14,.75);
+  padding: 8px 12px; border-radius: 4px; border: 1px solid var(--line);
+  letter-spacing: 1px;
+}
+
+/* ─── Global drop overlay ─── */
+#global-drop-overlay {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(11,12,14,.9); display: none;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 12px;
+  font-size: 12px; letter-spacing: 3px; color: var(--accent);
+  border: 2px dashed rgba(232,255,71,.25);
+}
+#global-drop-overlay.show { display: flex; }
+
+/* ─── Botbar ─── */
+.bot-item { font-size: 9px; color: var(--txt2); letter-spacing: 1px; white-space: nowrap; }
+.bot-item span { color: var(--txt0); }
+.bot-sep { width: 1px; height: 18px; background: var(--line); flex-shrink: 0; }
+#bot-state { letter-spacing: 2px; color: var(--accent); font-size: 10px; }
+
+/* ─── Scrollbars ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--txt2); }
+
+/* ─── Section visibility ─── */
+
+
+/* ─── Movement Key Bindings ─── */
+.move-key-btn {
+  flex: 1; height: 22px; min-width: 70px;
+  background: var(--bg3); border: 1px solid var(--line2);
+  color: var(--accent); font-family: var(--mono); font-size: 9px;
+  font-weight: 600; letter-spacing: 1px;
+  border-radius: 2px; cursor: pointer; padding: 0 6px;
+  transition: all var(--trans); text-align: center;
+}
+.move-key-btn:hover { background: var(--bg2); border-color: var(--accent2); color: var(--accent2); }
+.move-key-btn.listening {
+  border-color: var(--accent); color: var(--accent);
+  background: rgba(232,255,71,0.08);
+  animation: rec-pulse .4s infinite alternate;
+}
+.move-key-reset {
+  width: 22px; height: 22px; flex-shrink: 0;
+  background: var(--bg3); border: 1px solid var(--line);
+  color: var(--txt2); font-size: 10px; border-radius: 2px;
+  cursor: pointer; transition: all var(--trans); padding: 0;
+}
+.move-key-reset:hover { color: var(--txt0); border-color: var(--line2); }
+
+/* ─── Animation Panel (right side) ─── */
+#anim-panel-list { display: flex; flex-direction: column; gap: 3px; }
+
+.anim-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 6px; border-radius: var(--radius);
+  border: 1px solid transparent;
+  transition: background var(--trans), border-color var(--trans);
+  min-width: 0;
+}
+.anim-row:hover  { background: var(--bg2); }
+.anim-row.active { background: rgba(232,255,71,.07); border-color: rgba(232,255,71,.2); }
+
+.anim-play-btn {
+  width: 22px; height: 22px; flex-shrink: 0;
+  background: var(--bg3); border: 1px solid var(--line2);
+  color: var(--accent2); font-size: 9px; border-radius: 2px;
+  cursor: pointer; transition: all var(--trans); padding: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.anim-play-btn:hover { background: var(--accent2); color: var(--bg0); border-color: var(--accent2); }
+
+.anim-info {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+}
+.anim-clip-name {
+  font-size: 9px; color: var(--txt0); letter-spacing: .5px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.anim-clip-dur {
+  font-size: 8px; color: var(--txt2);
+}
+
+.anim-badges {
+  display: flex; flex-wrap: wrap; gap: 3px; min-width: 0;
+}
+.anim-state-badge {
+  font-size: 7px; padding: 1px 5px; border-radius: 2px;
+  background: rgba(71,255,232,.12); border: 1px solid rgba(71,255,232,.3);
+  color: var(--accent2); cursor: pointer; letter-spacing: .5px;
+  transition: all var(--trans); white-space: nowrap;
+}
+.anim-state-badge:hover { background: rgba(255,71,87,.15); border-color: var(--danger); color: var(--danger); }
+
+.anim-bind-wrap { flex-shrink: 0; }
+.anim-bind-sel {
+  background: var(--bg3); border: 1px solid var(--line2);
+  color: var(--txt1); font-family: var(--mono); font-size: 8px;
+  padding: 2px 4px; border-radius: 2px; cursor: pointer;
+  width: 58px;
+}
+.anim-bind-sel:focus { outline: none; border-color: var(--accent2); color: var(--txt0); }
+.anim-bind-sel option { background: var(--bg2); }
+
+.anim-empty { font-size: 9px; color: var(--txt2); padding: 8px 0; }
+
+/* ─── Movement Key Bindings ─── */
+.move-key-btn {
+  flex: 1; height: 22px; min-width: 54px;
+  background: var(--bg3); border: 1px solid var(--line2);
+  color: var(--accent); font-family: var(--mono); font-size: 9px; font-weight: 600;
+  letter-spacing: 1px; border-radius: 2px; cursor: pointer; padding: 0 4px;
+  transition: all var(--trans); text-align: center;
+}
+.move-key-btn:hover { background: var(--bg2); border-color: var(--accent2); color: var(--accent2); }
+.move-key-btn.listening {
+  border-color: var(--accent); color: var(--accent);
+  background: rgba(232,255,71,0.08); animation: rec-pulse .4s infinite alternate;
+}
+.move-key-reset {
+  width: 22px; height: 22px; flex-shrink: 0;
+  background: var(--bg3); border: 1px solid var(--line);
+  color: var(--txt2); font-size: 10px; border-radius: 2px;
+  cursor: pointer; transition: all var(--trans); padding: 0;
+}
+.move-key-reset:hover { color: var(--txt0); border-color: var(--line2); }
+
+/* ─── Animation Map Row (reused for move-key-table) ─── */
+.anim-map-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 9px;
+}
+.anim-map-row:last-child { border-bottom: none; }
+.amap-state {
+  color: var(--txt1); min-width: 68px; letter-spacing: 1px;
+  font-size: 9px; flex-shrink: 0;
+}
+
+/* ─── Preview state ─── */
+.anim-row.previewing {
+  background: rgba(71,255,232,0.06);
+  border-color: rgba(71,255,232,0.35);
+}
+.anim-row.previewing .anim-play-btn {
+  background: var(--accent2);
+  color: var(--bg0);
+  animation: pulse-dot 1s infinite;
+}

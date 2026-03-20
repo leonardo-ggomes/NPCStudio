@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NPCBrain Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/studio.css">
+</head>
+<body>
+
+<!-- ══ TOPBAR ══════════════════════════════════════════════════════════════ -->
+<div id="topbar">
+  <div class="tb-logo">NPCBRAIN STUDIO</div>
+  <button class="tb-btn active" id="btn-mode-studio">STUDIO</button>
+  <button class="tb-btn live-btn" id="btn-mode-live" disabled>▶  LIVE</button>
+  <button class="tb-btn" id="btn-mode-brain">BRAIN HUD</button>
+  <div class="tb-spacer"></div>
+  <button class="tb-btn" id="btn-export-brain" style="border-left:1px solid var(--line)">↓ EXPORT BRAIN</button>
+  <button class="tb-btn" id="btn-import-brain">↑ IMPORT BRAIN</button>
+  <input type="file" id="brain-file-input" accept=".json">
+  <div class="tb-status">
+    <div class="tb-dot" id="tb-dot"></div>
+    <span id="tb-status-text">NO MODEL</span>
+  </div>
+</div>
+
+<!-- ══ LEFT PANEL ══════════════════════════════════════════════════════════ -->
+<div id="left-panel">
+
+  <!-- Import -->
+  <div class="p-section">
+    <div class="p-header open" id="ph-import"><span>IMPORT</span><span class="chevron">›</span></div>
+    <div class="p-body" id="pb-import">
+      <div id="drop-zone">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+        </svg>
+        DROP .GLB / .GLTF<br>
+        <span style="font-size:9px;color:var(--txt2)">or click to browse</span>
+      </div>
+      <input type="file" id="file-input" accept=".glb,.gltf">
+    </div>
+  </div>
+
+  <!-- Model Info -->
+  <div class="p-section" id="section-model" style="display:none">
+    <div class="p-header open" id="ph-model"><span>MODEL</span><span class="chevron">›</span></div>
+    <div class="p-body" id="pb-model"><div id="model-info"></div></div>
+  </div>
+
+  <!-- Move Keys -->
+  <div class="p-section" id="section-movekeys" style="display:none">
+    <div class="p-header open" id="ph-movekeys"><span>MOVE KEYS</span><span class="chevron">›</span></div>
+    <div class="p-body" id="pb-movekeys">
+      <div style="font-size:9px;color:var(--txt2);margin-bottom:8px;line-height:1.6">
+        Click a key then press any key to rebind. ↺ resets to default.
+      </div>
+      <div id="move-key-table"></div>
+    </div>
+  </div>
+
+  <!-- Scene -->
+  <div class="p-section">
+    <div class="p-header open" id="ph-scene"><span>SCENE</span><span class="chevron">›</span></div>
+    <div class="p-body" id="pb-scene">
+      <div class="ctrl-row"><span class="ctrl-label">SPEED</span><input type="range" id="ctrl-speed" min="0.5" max="14" step="0.5" value="4"><span class="ctrl-value" id="ctrl-speed-val">4</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">TURN</span><input type="range" id="ctrl-turn" min="0.5" max="6" step="0.1" value="3"><span class="ctrl-value" id="ctrl-turn-val">3</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">CAM DIST</span><input type="range" id="ctrl-camdist" min="1.5" max="28" step="0.5" value="6"><span class="ctrl-value" id="ctrl-camdist-val">6</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">CAM HEIGHT</span><input type="range" id="ctrl-camh" min="1" max="8" step="0.1" value="2"><span class="ctrl-value" id="ctrl-camh-val">2</span></div>
+      <div class="toggle-row"><span>GRID</span><label class="toggle"><input type="checkbox" id="tog-grid" checked><div class="toggle-track"></div></label></div>
+      <div class="toggle-row"><span>FLOOR</span><label class="toggle"><input type="checkbox" id="tog-floor" checked><div class="toggle-track"></div></label></div>
+      <div class="toggle-row"><span>SHADOWS</span><label class="toggle"><input type="checkbox" id="tog-shadows" checked><div class="toggle-track"></div></label></div>
+    </div>
+  </div>
+
+</div><!-- /left-panel -->
+
+<!-- ══ VIEWPORT ════════════════════════════════════════════════════════════ -->
+<div id="viewport">
+  <canvas id="three-canvas"></canvas>
+  <canvas id="brain-hud" width="240" height="200"></canvas>
+
+  <div id="vp-empty">
+    <svg class="vp-empty-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+      <line x1="12" y1="22.08" x2="12" y2="12"/>
+    </svg>
+    <div class="vp-empty-text">IMPORT A .GLB TO BEGIN</div>
+    <div style="font-size:9px;color:var(--txt2);letter-spacing:1px">place human_model.glb in /assets for auto-load</div>
+  </div>
+
+  <div id="keys-hint" class="hidden">
+    <div><span class="key">W A S D</span>  MOVE</div>
+    <div><span class="key">SHIFT</span>  RUN</div>
+    <div><span class="key">SPACE</span>  STOP</div>
+    <div><span class="key">F</span>  JUMP</div>
+    <div><span class="key">E</span>  ATTACK</div>
+    <div><span class="key">1 2 3 4</span>  INTERACT</div>
+    <div><span class="key">DRAG</span>  ORBIT CAM</div>
+    <div><span class="key">SCROLL</span>  ZOOM</div>
+  </div>
+
+  <!-- Live overlay -->
+  <div id="live-overlay">
+    <div id="live-topbar">
+      <div id="live-badge">● LIVE</div>
+      <div id="live-state-display">IDLE</div>
+      <div id="live-npc-count" style="margin-left:auto;font-size:9px;color:var(--txt2)">NPCs: 0</div>
+      <button id="btn-exit-live">✕ EXIT LIVE</button>
+    </div>
+    <div id="live-keys">
+      <div><span class="key">W A S D</span>  MOVE</div>
+      <div><span class="key">SHIFT</span>  RUN</div>
+      <div><span class="key">SPACE</span>  STOP</div>
+      <div><span class="key">F</span>  JUMP · <span class="key">E</span>  ATTACK</div>
+      <div><span class="key">1 2 3 4</span>  INTERACT</div>
+      <div><span class="key">ESC</span>  EXIT</div>
+    </div>
+  </div>
+</div><!-- /viewport -->
+
+<!-- ══ RIGHT PANEL ═════════════════════════════════════════════════════════ -->
+<div id="right-panel">
+
+  <!-- ── ANIMATIONS ── -->
+  <div class="p-section" id="section-anims" style="display:none">
+    <div class="p-header open" id="ph-anims">
+      <span>ANIMATIONS</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="p-body" id="pb-anims" style="padding:8px 8px 4px">
+      <div style="font-size:9px;color:var(--txt2);margin-bottom:6px;line-height:1.5">
+        ▶ preview · <span style="color:var(--accent2)">+ state</span> to bind clip to a brain state
+      </div>
+      <div id="anim-panel-list"></div>
+    </div>
+  </div>
+
+  <!-- ── LIVE SENSORS ── -->
+  <div class="p-section">
+    <div class="p-header open"><span>LIVE SENSORS</span><span class="chevron">›</span></div>
+    <div class="p-body">
+      <div class="sensor-block"><div class="sensor-name">SPEED <span id="sv-speed">0.00</span></div><div class="sensor-bar-bg"><div class="sensor-bar-fill" id="sb-speed"></div></div></div>
+      <div class="sensor-block"><div class="sensor-name">ANGULAR <span id="sv-angular">0.00</span></div><div class="sensor-bar-bg"><div class="sensor-bar-fill" id="sb-angular"></div></div></div>
+      <div class="sensor-block"><div class="sensor-name">IS MOVING <span id="sv-isMoving">0.00</span></div><div class="sensor-bar-bg"><div class="sensor-bar-fill" id="sb-isMoving"></div></div></div>
+      <div class="sensor-block"><div class="sensor-name">IS RUNNING <span id="sv-isRunning">0.00</span></div><div class="sensor-bar-bg"><div class="sensor-bar-fill" id="sb-isRunning"></div></div></div>
+      <div class="sensor-block"><div class="sensor-name">TURNING <span id="sv-turning">0.00</span></div><div class="sensor-bar-bg"><div class="sensor-bar-fill" id="sb-turning"></div></div></div>
+      <div class="sensor-block"><div class="sensor-name">STOPPED <span id="sv-stopped">0.00</span></div><div class="sensor-bar-bg"><div class="sensor-bar-fill" id="sb-stopped"></div></div></div>
+    </div>
+  </div>
+
+  <!-- ── TRAINING ── -->
+  <div class="p-section">
+    <div class="p-header open"><span>TRAINING</span><span class="chevron">›</span></div>
+    <div class="p-body">
+      <div id="train-phase-label">PHASE: WAITING FOR MODEL</div>
+      <div style="font-size:9px;color:var(--txt2);margin:8px 0 4px;letter-spacing:1px">CLICK STATE → MOVE NPC → RECORD</div>
+      <div id="state-teach-grid" class="state-teach-grid"></div>
+      <div id="ds-count" style="margin:6px 0;font-size:10px;color:var(--txt2)">SAMPLES: <span id="ds-num">0</span></div>
+      <button class="btn primary" id="btn-rec-start"  disabled>⏺  START RECORDING</button>
+      <button class="btn danger"  id="btn-rec-stop"   style="display:none">⏹  STOP RECORDING</button>
+      <button class="btn"         id="btn-clear-ds"   disabled>✕  CLEAR DATASET</button>
+      <button class="btn"         id="btn-export-dataset">↓  EXPORT DATASET</button>
+      <div style="height:6px"></div>
+      <div style="font-size:9px;color:var(--txt2);margin:6px 0 4px;letter-spacing:1px">TRAIN</div>
+      <div class="ctrl-row"><span class="ctrl-label">EPOCHS</span><input type="range" id="ctrl-epochs" min="50" max="2000" step="50" value="400"><span class="ctrl-value" id="ctrl-epochs-val">400</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">LR</span><input type="range" id="ctrl-lr" min="1" max="20" step="1" value="4"><span class="ctrl-value" id="ctrl-lr-val">0.04</span></div>
+      <button class="btn ok" id="btn-train-brain" disabled>▶  TRAIN NEURAL NET</button>
+      <div class="prog-wrap"><div class="prog-fill" id="train-prog"></div></div>
+      <div id="epoch-log"></div>
+    </div>
+  </div>
+
+  <!-- ── BRAIN CONFIG ── -->
+  <div class="p-section">
+    <div class="p-header open"><span>BRAIN CONFIG</span><span class="chevron">›</span></div>
+    <div class="p-body">
+      <div class="ctrl-row"><span class="ctrl-label">HIDDEN 1</span><input type="range" id="ctrl-h1" min="4" max="32" step="2" value="8"><span class="ctrl-value" id="ctrl-h1-val">8</span></div>
+      <div class="ctrl-row"><span class="ctrl-label">HIDDEN 2</span><input type="range" id="ctrl-h2" min="0" max="32" step="2" value="8"><span class="ctrl-value" id="ctrl-h2-val">8</span></div>
+      <div class="toggle-row"><span>BRAIN HUD</span><label class="toggle"><input type="checkbox" id="tog-hud" checked><div class="toggle-track"></div></label></div>
+      <div class="toggle-row"><span>AUTO INFER</span><label class="toggle"><input type="checkbox" id="tog-autoinfer" checked><div class="toggle-track"></div></label></div>
+      <button class="btn warn"   id="btn-rebuild-brain" style="margin-top:6px">↺  REBUILD TOPOLOGY</button>
+      <button class="btn danger" id="btn-reset-brain">✕  RESET WEIGHTS</button>
+    </div>
+  </div>
+
+</div><!-- /right-panel -->
+
+<!-- ══ BOTBAR ══════════════════════════════════════════════════════════════ -->
+<div id="botbar">
+  <div class="bot-item">STATE: <span id="bot-state">—</span></div>
+  <div class="bot-sep"></div>
+  <div class="bot-item">ANIM: <span id="bot-anim">—</span></div>
+  <div class="bot-sep"></div>
+  <div class="bot-item">POS: <span id="bot-pos">0, 0, 0</span></div>
+  <div class="bot-sep"></div>
+  <div class="bot-item">SAMPLES: <span id="bot-train">0</span></div>
+  <div class="bot-sep"></div>
+  <div class="bot-item" style="margin-left:auto">FPS: <span id="fps-val">—</span></div>
+</div>
+
+<!-- ══ DROP OVERLAY ════════════════════════════════════════════════════════ -->
+<div id="global-drop-overlay">
+  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+  </svg>
+  DROP .GLB TO LOAD MODEL
+</div>
+
+<!-- ══ BOOTSTRAP ═══════════════════════════════════════════════════════════ -->
+<script>
+const CDN = [
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js',
+];
+(async () => {
+  for (const src of CDN) {
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  const { StudioApp } = await import('./src/ui/StudioApp.js');
+  window._studio = new StudioApp();
+  window._studio.start();
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Escape' && window._studio?.mode === 'live')
+      window._studio.exitLive();
+  });
+})();
+</script>
+</body>
+</html>
